@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高木工務店 レポート一覧</title>
+    <style>
+        :root {
+            --primary: #1a2744;
+            --green: #2ea66a;
+            --green-light: #d4f0e0;
+            --blue: #3b7dd8;
+            --blue-light: #dfeafb;
+            --accent: #e8963e;
+            --accent-light: rgba(232,150,62,.12);
+            --gray-50: #f8f9fb;
+            --gray-100: #eef0f4;
+            --gray-200: #dce0e8;
+            --gray-400: #9aa2b1;
+            --gray-600: #5c6478;
+            --gray-800: #2d3344;
+            --shadow: 0 2px 16px rgba(26,39,68,.09);
+            --shadow-lg: 0 8px 40px rgba(26,39,68,.13);
+            --radius: 16px;
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+            background: var(--gray-50);
+            color: var(--gray-800);
+            line-height: 1.7;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ===== HERO ===== */
+        .hero {
+            background: linear-gradient(135deg, var(--primary) 0%, #2c3e6b 100%);
+            color: #fff;
+            padding: 60px 24px 48px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 80% 20%, rgba(46,166,106,.18) 0%, transparent 60%);
+        }
+        .hero > * { position: relative; z-index: 1; }
+        .hero-badge {
+            display: inline-block;
+            background: rgba(46,166,106,.25);
+            border: 1px solid rgba(46,166,106,.4);
+            border-radius: 100px;
+            padding: 6px 20px;
+            font-size: .8rem;
+            letter-spacing: .08em;
+            margin-bottom: 16px;
+            color: #a0f0c0;
+        }
+        .hero h1 {
+            font-size: clamp(1.6rem, 4vw, 2.4rem);
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+        .hero p {
+            font-size: 1rem;
+            opacity: .8;
+            max-width: 540px;
+            margin: 0 auto;
+        }
+        .hero-date {
+            font-size: .85rem;
+            opacity: .6;
+            margin-top: 8px;
+        }
+
+        /* ===== CONTAINER ===== */
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* ===== CARDS SECTION ===== */
+        .cards-section {
+            padding: 48px 0 64px;
+        }
+        .cards-section h2 {
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+        .cards-section .subtitle {
+            text-align: center;
+            font-size: .9rem;
+            color: var(--gray-600);
+            margin-bottom: 40px;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+        @media (min-width: 700px) {
+            .cards-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        /* ===== CARD ===== */
+        .card {
+            background: #fff;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            transition: transform .2s ease, box-shadow .2s ease;
+            display: flex;
+            flex-direction: column;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+        .card-bar {
+            height: 5px;
+        }
+        .card-blue .card-bar { background: var(--blue); }
+        .card-green .card-bar { background: var(--green); }
+        .card-orange .card-bar { background: var(--accent); }
+
+        .card-body {
+            padding: 28px 24px 24px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .card-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            margin-bottom: 16px;
+        }
+        .card-blue .card-icon { background: var(--blue-light); }
+        .card-green .card-icon { background: var(--green-light); }
+        .card-orange .card-icon { background: var(--accent-light); }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+        .card-desc {
+            font-size: .85rem;
+            color: var(--gray-600);
+            line-height: 1.7;
+            margin-bottom: 16px;
+            flex: 1;
+        }
+        .card-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+        .tag {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: .72rem;
+            font-weight: 600;
+            letter-spacing: .02em;
+        }
+        .tag-blue { background: var(--blue-light); color: var(--blue); }
+        .tag-green { background: var(--green-light); color: var(--green); }
+        .tag-orange { background: rgba(232,150,62,.12); color: var(--accent); }
+
+        .card-date {
+            font-size: .75rem;
+            color: var(--gray-400);
+            margin-bottom: 16px;
+        }
+        .card-cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: .85rem;
+            font-weight: 600;
+            color: #fff;
+            text-decoration: none;
+            transition: opacity .2s ease;
+            align-self: flex-start;
+        }
+        .card-cta:hover { opacity: .85; }
+        .card-blue .card-cta { background: var(--blue); }
+        .card-green .card-cta { background: var(--green); }
+        .card-orange .card-cta { background: var(--accent); }
+        .card-cta svg {
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* ===== NOTE ===== */
+        .note {
+            background: var(--gray-100);
+            border-radius: var(--radius);
+            padding: 24px 28px;
+            margin: 0 auto 48px;
+            max-width: 960px;
+            text-align: center;
+        }
+        .note p {
+            font-size: .85rem;
+            color: var(--gray-600);
+            line-height: 1.8;
+        }
+
+        /* ===== FOOTER ===== */
+        .footer {
+            text-align: center;
+            padding: 32px 24px;
+            font-size: .78rem;
+            color: var(--gray-400);
+            border-top: 1px solid var(--gray-200);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-badge">HP運用レポート</div>
+        <h1>高木工務店 レポート一覧</h1>
+        <p>ホームページ運用に関するレポートをまとめています。各レポートをクリックしてご確認ください。</p>
+        <div class="hero-date">2026年11月30日 更新</div>
+    </section>
+
+    <!-- CARDS -->
+    <section class="cards-section">
+        <div class="container">
+            <h2>レポート</h2>
+            <p class="subtitle">各カードをクリックすると詳細レポートをご覧いただけます</p>
+
+            <div class="cards-grid">
+
+                <!-- 今月のハイライト -->
+                <div class="card card-green" style="grid-column: 1 / -1;">
+                    <div class="card-bar" style="background: var(--green);"></div>
+                    <div class="card-body">
+                        <div class="card-title" style="font-size:1.2rem;">🎯 今月のハイライト：フォーム送信7件・記事23本・検索キーワード92種（過去最多）</div>
+                        <div class="card-desc">
+                            11月は、お問い合わせフォームの送信が7件ありました（前月10月は4件）。フォーム送信には営業目的の連絡が含まれるため、工事のご依頼かどうかはメールの内容を確認しています。月間PVは290（前月383）、検索クリックは12件（前月18件）と数値は下がりましたが、検索結果に表示されたキーワードは63種→92種（+46%）に拡大し、サイトが評価される検索語の幅は広がっています。<br>
+                            11月7日に「産廃運搬の重要性～環境に配慮した廃材処理～」、11月16日に「採用に関するよくある質問Q&A～働き方・給与・待遇について～」を公開し、累計記事数は23本になりました。6月公開の内装解体記事が「内装解体とは」で1クリック、9月公開の建て替え記事が「家を解体して 新築 期間」で1クリックを獲得し、記事経由の非指名流入が2件発生しています。採用は、求人媒体Engageへの応募から事務経理の方の採用が内定済み（12月入社）で、次は正社員（現場スタッフ）の採用に進みます。
+                        </div>
+                        <div class="card-tags">
+                            <span class="tag tag-blue">フォーム送信 7件（内容確認中）</span>
+                            <span class="tag tag-green">PV 290</span>
+                            <span class="tag tag-blue">GSCクリック 12</span>
+                            <span class="tag tag-blue">検索KW 92種（過去最多）</span>
+                            <span class="tag tag-orange">記事 23本</span>
+                            <span class="tag tag-green">採用 事務経理 内定（Engage）</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 1: 施策進捗レポート (blue) -->
+                <div class="card card-blue">
+                    <div class="card-bar"></div>
+                    <div class="card-body">
+                        <div class="card-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b7dd8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 11l3 3L22 4"/>
+                                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                            </svg>
+                        </div>
+                        <div class="card-title">施策進捗レポート</div>
+                        <div class="card-desc">運用開始から約12ヶ月の全施策タイムライン。記事23本の投稿状況、STEP 1〜4の進捗、11月に公開した「産廃運搬の重要性」「採用に関するよくある質問Q&A」記事の効果検証を数値ベースで報告します。</div>
+                        <div class="card-tags">
+                            <span class="tag tag-blue">記事 23本投稿</span>
+                            <span class="tag tag-blue">フォーム送信 7件</span>
+                            <span class="tag tag-blue">STEP 3 進行中</span>
+                        </div>
+                        <div class="card-date">2026年11月30日更新</div>
+                        <a href="progress-report.html" class="card-cta">
+                            レポートを見る
+                            <svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Card 2: GA4 × サーチコンソール 分析レポート (green) -->
+                <div class="card card-green">
+                    <div class="card-bar"></div>
+                    <div class="card-body">
+                        <div class="card-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2ea66a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18 20V10"/>
+                                <path d="M12 20V4"/>
+                                <path d="M6 20v-6"/>
+                            </svg>
+                        </div>
+                        <div class="card-title">GA4 × サーチコンソール<br>分析レポート</div>
+                        <div class="card-desc">11月のアクセスデータを詳細分析。PV290・検索クリック12・検索キーワード92種の内訳、31ページのアクセスランキング、「内装解体とは」「家を解体して 新築 期間」など記事経由の新規クリック動向を図解で報告します。</div>
+                        <div class="card-tags">
+                            <span class="tag tag-green">PV 290</span>
+                            <span class="tag tag-green">検索KW 92種</span>
+                            <span class="tag tag-green">フォーム送信 7件</span>
+                        </div>
+                        <div class="card-date">2026年11月30日 最新データ</div>
+                        <a href="ga4-report.html" class="card-cta">
+                            レポートを見る
+                            <svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Card 3: 業界比較レポート (orange) -->
+                <div class="card card-orange">
+                    <div class="card-bar"></div>
+                    <div class="card-body">
+                        <div class="card-icon">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e8963e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M12 20V10"/>
+                                <path d="M18 20V4"/>
+                                <path d="M6 20v-4"/>
+                                <path d="M2 20h20"/>
+                            </svg>
+                        </div>
+                        <div class="card-title">業界比較レポート</div>
+                        <div class="card-desc">月間PV290は解体工事業者平均（300〜800）の下限をわずかに下回る水準。お問い合わせフォームの送信は7件（営業目的を含む）。アクセスが業界平均より少ない原因の仮説3つと、コンテンツ・SEO・SNS・広告の優先順位を提示します。</div>
+                        <div class="card-tags">
+                            <span class="tag tag-orange">業界平均比較</span>
+                            <span class="tag tag-orange">原因仮説 3つ</span>
+                            <span class="tag tag-orange">改善優先順位</span>
+                        </div>
+                        <div class="card-date">2026年11月30日 更新</div>
+                        <a href="industry-report.html" class="card-cta">
+                            レポートを見る
+                            <svg viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- NOTE -->
+    <div class="container">
+        <div class="note">
+            <p>このページは定期的に更新されます。最新の施策状況やデータをいつでもご確認いただけます。<br>ご不明な点はお気軽にお問い合わせください。</p>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        高木工務店 HP運用レポート — 株式会社斗
+    </footer>
+
+</body>
+</html>

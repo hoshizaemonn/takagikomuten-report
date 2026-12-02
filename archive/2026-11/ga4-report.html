@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>高木工務店 GA4 × サーチコンソール 分析レポート</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --primary: #1a2744;
+    --accent: #e8963e;
+    --green: #2ea66a;
+    --green-light: #d4f0e0;
+    --red: #d94452;
+    --red-light: #fde8ea;
+    --blue: #3b7dd8;
+    --blue-light: #dfeafb;
+    --purple: #7c5cbf;
+    --purple-light: #ede8f8;
+    --teal: #0d9488;
+    --teal-light: #ccfbf1;
+    --gray-50: #f8f9fb;
+    --gray-100: #eef0f4;
+    --gray-200: #dce0e8;
+    --gray-400: #9aa2b1;
+    --gray-600: #5c6478;
+    --gray-800: #2d3344;
+    --radius: 12px; --radius-lg: 20px;
+    --shadow: 0 2px 12px rgba(26,39,68,.07);
+    --shadow-lg: 0 8px 32px rgba(26,39,68,.10);
+  }
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
+    background: var(--gray-50); color: var(--gray-800);
+    line-height: 1.7; -webkit-font-smoothing: antialiased;
+  }
+  .hero {
+    background: linear-gradient(135deg,#1a2744 0%,#2c3e6b 100%);
+    color:#fff; padding:56px 24px 44px; text-align:center;
+    position:relative; overflow:hidden;
+  }
+  .hero::after {
+    content:""; position:absolute; inset:0;
+    background: radial-gradient(circle at 20% 80%,rgba(59,125,216,.2) 0%,transparent 55%),
+                radial-gradient(circle at 80% 20%,rgba(232,150,62,.15) 0%,transparent 55%);
+  }
+  .hero>*{position:relative;z-index:1;}
+  .hero-badge {
+    display:inline-block; background:rgba(59,125,216,.25);
+    border:1px solid rgba(59,125,216,.4); border-radius:100px;
+    padding:5px 18px; font-size:.78rem; letter-spacing:.1em;
+    margin-bottom:14px; color:#a0c4f8;
+  }
+  .hero h1{font-size:clamp(1.5rem,4vw,2.2rem);font-weight:800;margin-bottom:8px;}
+  .hero p{font-size:.95rem;opacity:.75;}
+  .hero-period {
+    display:inline-block; margin-top:12px;
+    background:rgba(255,255,255,.1); border-radius:8px;
+    padding:6px 20px; font-size:.82rem; opacity:.85;
+  }
+  .container{max-width:1000px;margin:0 auto;padding:0 24px;}
+  section{padding:48px 0;}
+  .section-label {
+    display:inline-block; font-size:.7rem; font-weight:700;
+    letter-spacing:.14em; text-transform:uppercase;
+    border-radius:6px; padding:4px 12px; margin-bottom:10px;
+  }
+  .label-blue{color:var(--blue);background:var(--blue-light);}
+  .label-green{color:var(--green);background:var(--green-light);}
+  .label-orange{color:var(--accent);background:rgba(232,150,62,.12);}
+  .label-purple{color:var(--purple);background:var(--purple-light);}
+  .label-teal{color:var(--teal);background:var(--teal-light);}
+  .label-red{color:var(--red);background:var(--red-light);}
+  .section-title{font-size:clamp(1.2rem,2.5vw,1.6rem);font-weight:800;color:var(--primary);margin-bottom:6px;}
+  .section-desc{color:var(--gray-600);font-size:.9rem;margin-bottom:28px;}
+
+  /* KPI */
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px;margin-bottom:32px;}
+  .kpi-card{background:#fff;border-radius:var(--radius);padding:22px 18px;box-shadow:var(--shadow);border:1px solid var(--gray-100);position:relative;overflow:hidden;text-align:center;}
+  .kpi-card::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;}
+  .kc-blue::before{background:var(--blue);}
+  .kc-green::before{background:var(--green);}
+  .kc-orange::before{background:var(--accent);}
+  .kc-purple::before{background:var(--purple);}
+  .kc-teal::before{background:var(--teal);}
+  .kc-red::before{background:var(--red);}
+  .kpi-icon{font-size:1.5rem;margin-bottom:6px;}
+  .kpi-value{font-size:2rem;font-weight:900;line-height:1.1;margin-bottom:4px;}
+  .kc-blue .kpi-value{color:var(--blue);}
+  .kc-green .kpi-value{color:var(--green);}
+  .kc-orange .kpi-value{color:var(--accent);}
+  .kc-purple .kpi-value{color:var(--purple);}
+  .kc-teal .kpi-value{color:var(--teal);}
+  .kc-red .kpi-value{color:var(--red);}
+  .kpi-label{font-size:.76rem;color:var(--gray-600);font-weight:600;}
+  .kpi-sub{font-size:.68rem;color:var(--gray-400);margin-top:3px;}
+  .kpi-trend{display:inline-flex;align-items:center;gap:3px;font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:100px;margin-top:6px;}
+  .trend-up{background:var(--green-light);color:var(--green);}
+  .trend-down{background:var(--red-light);color:var(--red);}
+  .trend-warn{background:rgba(232,150,62,.12);color:var(--accent);}
+  .trend-flat{background:var(--gray-100);color:var(--gray-400);}
+
+  /* CHART */
+  .chart-card{background:#fff;border-radius:var(--radius-lg);padding:28px 24px;box-shadow:var(--shadow);border:1px solid var(--gray-100);margin-bottom:20px;}
+  .chart-card h3{font-size:1rem;font-weight:800;color:var(--primary);margin-bottom:4px;}
+  .chart-note{font-size:.75rem;color:var(--gray-400);margin-bottom:18px;}
+  .chart-wrap{position:relative;height:260px;}
+
+  /* ALERT */
+  .alert{border-radius:var(--radius);padding:16px 20px;margin-bottom:18px;display:flex;gap:12px;align-items:flex-start;}
+  .alert-warn{background:rgba(217,68,82,.07);border:1px solid rgba(217,68,82,.2);}
+  .alert-info{background:var(--blue-light);border:1px solid rgba(59,125,216,.2);}
+  .alert-success{background:var(--green-light);border:1px solid rgba(46,166,106,.25);}
+  .alert-star{background:linear-gradient(135deg,rgba(244,180,0,.1) 0%,rgba(232,150,62,.1) 100%);border:2px solid #f4b400;}
+  .alert-icon{font-size:1.25rem;flex-shrink:0;margin-top:1px;}
+  .alert-body h4{font-size:.88rem;font-weight:700;color:var(--primary);margin-bottom:3px;}
+  .alert-body p{font-size:.8rem;color:var(--gray-600);}
+
+  /* TABLE */
+  .tbl-wrap{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--gray-100);overflow-x:auto;margin-bottom:20px;}
+  .tbl{width:100%;border-collapse:collapse;font-size:.82rem;}
+  .tbl th{background:var(--primary);color:#fff;text-align:left;padding:11px 14px;font-weight:700;font-size:.74rem;letter-spacing:.04em;white-space:nowrap;}
+  .tbl td{padding:11px 14px;border-bottom:1px solid var(--gray-100);color:var(--gray-600);vertical-align:middle;}
+  .tbl tr:last-child td{border-bottom:none;}
+  .tbl tr:hover td{background:var(--gray-50);}
+  .num{font-weight:800;color:var(--primary);font-size:.92rem;}
+  .num-big{font-weight:900;color:var(--blue);font-size:1.1rem;}
+  .up{color:var(--green);font-weight:700;font-size:.75rem;}
+  .warn-text{color:var(--accent);font-weight:600;font-size:.75rem;}
+  .na{color:var(--gray-400);}
+  .tag{display:inline-block;font-size:.62rem;font-weight:700;padding:2px 8px;border-radius:100px;margin:1px;}
+  .tag-blue{background:var(--blue-light);color:var(--blue);}
+  .tag-green{background:var(--green-light);color:var(--green);}
+  .tag-orange{background:rgba(232,150,62,.12);color:var(--accent);}
+  .tag-purple{background:var(--purple-light);color:var(--purple);}
+  .tag-teal{background:var(--teal-light);color:var(--teal);}
+  .tag-red{background:var(--red-light);color:var(--red);}
+
+  /* MINI BAR */
+  .mb-wrap{margin:8px 0 3px;}
+  .mb-row{display:flex;justify-content:space-between;font-size:.72rem;color:var(--gray-600);margin-bottom:3px;}
+  .mb{height:7px;background:var(--gray-100);border-radius:100px;overflow:hidden;}
+  .mb-fill{height:100%;border-radius:100px;}
+
+  /* ARTICLE CARDS */
+  .article-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(265px,1fr));gap:16px;}
+  .ac{background:#fff;border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);border:1px solid var(--gray-100);border-top:4px solid;}
+  .ac:nth-child(1){border-color:var(--blue);}
+  .ac:nth-child(2){border-color:var(--green);}
+  .ac:nth-child(3){border-color:var(--accent);}
+  .ac:nth-child(4){border-color:var(--purple);}
+  .ac:nth-child(5){border-color:var(--teal);}
+  .ac:nth-child(6){border-color:var(--red);}
+  .ac-date{font-size:.68rem;font-weight:700;letter-spacing:.05em;color:var(--gray-400);margin-bottom:5px;}
+  .ac-title{font-size:.92rem;font-weight:800;color:var(--primary);margin-bottom:6px;}
+  .ac-url{font-size:.66rem;color:var(--gray-400);margin-bottom:12px;font-family:monospace;word-break:break-all;}
+  .ac-stats{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px;}
+  .ac-stat{background:var(--gray-50);border-radius:8px;padding:9px 10px;text-align:center;}
+  .ac-val{font-size:1.35rem;font-weight:900;line-height:1;}
+  .ac:nth-child(1) .ac-val{color:var(--blue);}
+  .ac:nth-child(2) .ac-val{color:var(--green);}
+  .ac:nth-child(3) .ac-val{color:var(--accent);}
+  .ac:nth-child(4) .ac-val{color:var(--purple);}
+  .ac:nth-child(5) .ac-val{color:var(--teal);}
+  .ac:nth-child(6) .ac-val{color:var(--red);}
+  .ac-stat-label{font-size:.63rem;color:var(--gray-400);font-weight:600;margin-top:2px;}
+  .ac-insight{font-size:.77rem;color:var(--gray-600);background:var(--gray-50);border-radius:8px;padding:9px 11px;border-left:3px solid var(--gray-200);}
+  .ac:nth-child(1) .ac-insight{border-color:var(--blue);background:var(--blue-light);}
+  .ac:nth-child(2) .ac-insight{border-color:var(--green);background:var(--green-light);}
+  .ac:nth-child(3) .ac-insight{border-color:var(--accent);background:rgba(232,150,62,.08);}
+  .ac:nth-child(4) .ac-insight{border-color:var(--purple);background:var(--purple-light);}
+  .ac:nth-child(5) .ac-insight{border-color:var(--teal);background:var(--teal-light);}
+  .ac:nth-child(6) .ac-insight{border-color:var(--red);background:var(--red-light);}
+  .ac-pv-row{display:flex;justify-content:space-between;font-size:.72rem;color:var(--gray-600);margin:2px 0;}
+
+  /* RANK */
+  .rank-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+  .rank-card{background:#fff;border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);border:1px solid var(--gray-100);}
+  .rank-card h4{font-size:.88rem;font-weight:800;color:var(--primary);margin-bottom:12px;}
+  .rank-item{display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--gray-100);font-size:.78rem;}
+  .rank-item:last-child{border-bottom:none;}
+  .rn{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.62rem;font-weight:900;color:#fff;flex-shrink:0;}
+  .rn-1{background:#f4b400;} .rn-2{background:#9aa2b1;} .rn-3{background:#c87533;}
+  .rn-x{background:var(--gray-200);color:var(--gray-600);}
+  .rk{flex:1;color:var(--gray-600);font-size:.75rem;}
+  .rv{font-weight:800;color:var(--primary);flex-shrink:0;font-size:.8rem;}
+  .rv-na{color:var(--gray-400);}
+  .rpos{font-size:.68rem;background:var(--gray-100);border-radius:100px;padding:1px 7px;color:var(--gray-600);flex-shrink:0;}
+  .rpos-star{background:rgba(244,180,0,.15);color:#b8860b;font-weight:700;}
+
+  /* INSIGHT PANEL */
+  .insight-panel{background:linear-gradient(135deg,var(--primary) 0%,#2c3e6b 100%);color:#fff;border-radius:var(--radius-lg);padding:28px;margin-top:8px;}
+  .insight-panel h3{font-size:1.1rem;font-weight:800;margin-bottom:18px;}
+  .insight-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;}
+  .ii{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:var(--radius);padding:16px;}
+  .ii h4{font-size:.86rem;font-weight:700;margin-bottom:6px;}
+  .ii p{font-size:.78rem;opacity:.75;}
+  .ii .badge{display:inline-block;font-size:.6rem;font-weight:700;padding:2px 8px;border-radius:100px;margin-bottom:7px;}
+  .b-ok{background:rgba(46,166,106,.3);color:#7de8b0;}
+  .b-warn{background:rgba(232,150,62,.3);color:#fcd080;}
+  .b-star{background:rgba(244,180,0,.3);color:#fde08a;}
+  .b-data{background:rgba(59,125,216,.3);color:#a0c4f8;}
+
+  footer{text-align:center;padding:36px 20px;font-size:.74rem;color:var(--gray-400);}
+
+  @media(max-width:640px){
+    section{padding:32px 0;}
+    .chart-wrap{height:200px;}
+    .rank-grid{grid-template-columns:1fr;}
+    .kpi-grid{grid-template-columns:1fr 1fr;}
+    .insight-items{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-badge">DATA ANALYTICS REPORT — 2026年11月30日更新</div>
+  <h1>GA4 × サーチコンソール 分析レポート</h1>
+  <p>高木工務店 — ホームページ開設〜現在までの全データ</p>
+  <div class="hero-period">集計期間：2026年11月1日 〜 2026年11月30日（1ヶ月間）</div>
+</header>
+
+<!-- 1. KPI -->
+<section>
+  <div class="container">
+    <span class="section-label label-blue">Overview</span>
+    <h2 class="section-title">現状サマリー</h2>
+    <p class="section-desc">2026年11月の月間データをもとにした主要指標です。</p>
+
+    <div class="kpi-grid">
+      <div class="kpi-card kc-blue">
+        <div class="kpi-icon">📄</div>
+        <div class="kpi-value">290</div>
+        <div class="kpi-label">ページビュー数</div>
+        <div class="kpi-sub">11月1日〜11月30日</div>
+        <div class="kpi-trend trend-down">▼ 前月383から-93（-24.3%）</div>
+      </div>
+      <div class="kpi-card kc-green">
+        <div class="kpi-icon">🔍</div>
+        <div class="kpi-value">12</div>
+        <div class="kpi-label">検索クリック数</div>
+        <div class="kpi-sub">92キーワードから流入</div>
+        <div class="kpi-trend trend-down">▼ 前月18から-6</div>
+      </div>
+      <div class="kpi-card kc-teal">
+        <div class="kpi-icon">📊</div>
+        <div class="kpi-value">31</div>
+        <div class="kpi-label">閲覧ページ数</div>
+        <div class="kpi-sub">サイト全体で31ページに到達</div>
+        <div class="kpi-trend trend-up">▲ 前月29から+2</div>
+      </div>
+      <div class="kpi-card kc-orange">
+        <div class="kpi-icon">📝</div>
+        <div class="kpi-value">23本</div>
+        <div class="kpi-label">投稿記事数</div>
+        <div class="kpi-sub">開設〜現在の合計</div>
+        <div class="kpi-trend trend-up">↑ 11月は2本追加</div>
+      </div>
+      <div class="kpi-card kc-green">
+        <div class="kpi-icon">📞</div>
+        <div class="kpi-value">7件</div>
+        <div class="kpi-label">フォーム送信完了</div>
+        <div class="kpi-sub">contact_completed イベント</div>
+        <div class="kpi-trend trend-up">▲ 前月4件から+3件</div>
+      </div>
+      <div class="kpi-card kc-purple">
+        <div class="kpi-icon">💼</div>
+        <div class="kpi-value">0件</div>
+        <div class="kpi-label">HP内 採用エントリー</div>
+        <div class="kpi-sub">entry_completed イベント</div>
+        <div class="kpi-trend trend-flat">▪ 応募はEngage経由（事務経理 内定）</div>
+      </div>
+    </div>
+
+    <!-- フォーム送信アラート -->
+    <div class="alert alert-star">
+      <div class="alert-icon">★</div>
+      <div class="alert-body">
+        <h4>【11月の結果】お問い合わせフォームの送信が7件 — 月次で最も多い件数</h4>
+        <p>2026年11月、<strong>contact_completed イベントが7件</strong>記録されました（7月4件・8月2件・9月5件・10月4件に対して最多）。お問い合わせページ（/contact/）は27PV、送信完了ページ（/contact/contact-completed/）は7PVで、送信完了ページのPVとイベント数が一致しています。ただしフォームには営業目的の連絡が含まれやすく、1件＝工事のご依頼とは限りません。工事のご依頼につながる件数は、メールの内容を見て別に確認します。</p>
+      </div>
+    </div>
+
+    <div class="alert alert-success">
+      <div class="alert-icon">✅</div>
+      <div class="alert-body">
+        <h4>検索キーワードが92種に拡大（前月63種から+29種）— 表示される入口は増え続けています</h4>
+        <p>PVと検索クリックは前月より減少しましたが、<strong>検索結果に表示されたキーワードは63種から92種へ+46%拡大</strong>しました。「家を解体して 新築 期間」「福岡 木造解体 期間」「福岡 解体業者 見積書」など、これまで出ていなかった具体的な検索語が新たに出現しています。入口の幅は広がっており、次はこの表示をクリックに変える段階です。</p>
+      </div>
+    </div>
+
+    <div class="alert alert-info">
+      <div class="alert-icon">📝</div>
+      <div class="alert-body">
+        <h4>「内装解体とは」でクリック獲得 — 10月レポートで挙げた狙いどおりの結果</h4>
+        <p>10月のレポートで「『内装解体とは』は表示41回・平均5.7位なのにクリック0」と指摘していたキーワードから、<strong>11月はクリック1件を獲得</strong>しました。6月28日公開の内装解体記事が、店舗・事務所の原状回復を探している方の入口として機能し始めています。11月7日にお見積もりのご依頼をいただいた案件も、店舗の原状回復でした。</p>
+      </div>
+    </div>
+
+    <div class="alert alert-warn">
+      <div class="alert-icon">⚠️</div>
+      <div class="alert-body">
+        <h4>PV290・クリック12 — 指名検索のクリックが減り、全体の数字を押し下げています</h4>
+        <p>検索クリック12件のうち「高木工務店」6件・「髙木工務店」4件で、指名検索が10件（83%）。前月は指名15件だったため、<strong>減少分6件のほとんどが指名検索の減少</strong>です。一般検索のクリックは3件→2件とほぼ横ばいで、記事由来の流入が崩れたわけではありません。PVの減少（383→290）もトップページ126→113・会社概要59→39が中心で、指名で来る方の動きが落ちたことが主因と見ています。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. PV TREND -->
+<section style="padding-top:0;">
+  <div class="container">
+    <span class="section-label label-blue">GA4 Trends</span>
+    <h2 class="section-title">ページビュー推移</h2>
+    <p class="section-desc">月次集計。11ヶ月で開設初期の約7倍まで成長。11月は前月比で減少しました。</p>
+
+    <div class="chart-card">
+      <h3>📄 月間PV数の推移（2026年1月〜11月）</h3>
+      <p class="chart-note">※1月は異常値（contact-completed 43PV過大計上）を含む可能性あり。※2025年12月は開設月のため除外。</p>
+      <div class="chart-wrap">
+        <canvas id="pvChart"></canvas>
+      </div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>月</th>
+            <th>PV</th>
+            <th>検索クリック</th>
+            <th>フォーム送信</th>
+            <th>記事数（累計）</th>
+            <th>この月の主な動き</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>2026年1月</td>
+            <td><span class="num">250</span> <span class="warn-text">※異常値含む</span></td>
+            <td class="num">2</td>
+            <td class="num">0</td>
+            <td class="num">4本</td>
+            <td><span class="tag tag-blue">📝 新年挨拶・冬の解体注意点 公開</span></td>
+          </tr>
+          <tr>
+            <td>2026年2月</td>
+            <td class="num">180</td>
+            <td class="num">12</td>
+            <td class="num">0</td>
+            <td class="num">6本</td>
+            <td><span class="tag tag-green">📝 木造解体の基礎知識・会社紹介 公開</span><br>「工務店 北九州」1位表示</td>
+          </tr>
+          <tr>
+            <td>2026年3月</td>
+            <td class="num">130</td>
+            <td class="num">6</td>
+            <td class="num">0</td>
+            <td class="num">8本</td>
+            <td><span class="tag tag-teal">📝 春の引越し・補助金制度 公開</span></td>
+          </tr>
+          <tr>
+            <td>2026年4月</td>
+            <td class="num">160</td>
+            <td class="num">8</td>
+            <td class="num">0</td>
+            <td class="num">9本</td>
+            <td><span class="tag tag-orange">📝 解体見積もりの知識 公開</span></td>
+          </tr>
+          <tr>
+            <td>2026年5月</td>
+            <td class="num">200</td>
+            <td class="num">10</td>
+            <td class="num">0</td>
+            <td class="num">11本</td>
+            <td><span class="tag tag-purple">📝 アスベスト・採用情報 公開</span></td>
+          </tr>
+          <tr>
+            <td>2026年6月</td>
+            <td class="num">240</td>
+            <td class="num">12</td>
+            <td class="num">0</td>
+            <td class="num">13本</td>
+            <td><span class="tag tag-blue">📝 梅雨前の業者選び・内装解体 公開</span></td>
+          </tr>
+          <tr>
+            <td>2026年7月</td>
+            <td class="num">280</td>
+            <td class="num">14</td>
+            <td class="num">4</td>
+            <td class="num">15本</td>
+            <td><span class="tag tag-green">📝 夏の解体注意点・働き方紹介 公開</span><br>記事15本到達</td>
+          </tr>
+          <tr>
+            <td>2026年8月</td>
+            <td class="num">310</td>
+            <td class="num">15</td>
+            <td class="num">2</td>
+            <td class="num">17本</td>
+            <td><span class="tag tag-orange">📝 お盆スケジュール・Q&amp;A 公開</span></td>
+          </tr>
+          <tr>
+            <td>2026年9月</td>
+            <td class="num">340</td>
+            <td class="num">16</td>
+            <td class="num">5</td>
+            <td class="num">19本</td>
+            <td><span class="tag tag-teal">📝 建て替えの流れ・鉄骨解体 公開</span></td>
+          </tr>
+          <tr>
+            <td>2026年10月</td>
+            <td class="num">383</td>
+            <td class="num">18</td>
+            <td class="num">4</td>
+            <td class="num">21本</td>
+            <td><span class="tag tag-green">📝 秋の解体シーズン・解体費用の見方 公開</span><br>検索KW63種</td>
+          </tr>
+          <tr style="background:rgba(46,166,106,.06);">
+            <td><strong>2026年11月</strong> <span class="tag tag-red">最新</span></td>
+            <td class="num-big">290</td>
+            <td class="num" style="color:var(--accent);">12</td>
+            <td class="num" style="color:var(--green);"><strong>7</strong></td>
+            <td class="num">23本</td>
+            <td>
+              <span class="tag tag-green">📝 産廃運搬の重要性 公開(11/7)</span><br>
+              <span class="tag tag-purple">📝 採用Q&amp;A 公開(11/16)</span><br>
+              <span class="tag tag-orange">★ フォーム送信7件（月次最多）</span><br>
+              <span class="tag tag-blue">検索KW 92種に拡大</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="alert alert-info">
+      <div class="alert-icon">📊</div>
+      <div class="alert-body">
+        <h4>PVは減ったが、フォーム送信は増えている — 「数」より「質」が動いた月</h4>
+        <p>PVは383→290（-24.3%）に減りましたが、フォーム送信は4件→7件に増えました。PV1件あたりの送信率は10月の約1.0%から<strong>11月は約2.4%</strong>へ上昇しています。アクセスの総量が減る一方で、お問い合わせまで進む方の割合は上がっており、導線そのものは機能しています。次の課題は、この送信率を保ったままアクセス総量を戻すことです。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. SEARCH CONSOLE -->
+<section style="padding-top:0;">
+  <div class="container">
+    <span class="section-label label-green">Search Console</span>
+    <h2 class="section-title">検索パフォーマンス推移</h2>
+    <p class="section-desc">Google検索からのクリック数と主要キーワードの状況です。11月は92キーワードで表示されました。</p>
+
+    <div class="chart-card">
+      <h3>🔍 検索クリック数の推移（月次）</h3>
+      <p class="chart-note">11月は12クリックで前月から減少。減少分の大半は指名検索（高木工務店／髙木工務店）のクリック減です。</p>
+      <div class="chart-wrap">
+        <canvas id="gscChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <h3>🔑 検索結果に表示されたキーワード数の推移</h3>
+      <p class="chart-note">クリックは減っても、表示されるキーワードの種類は63種→92種へ拡大しています。</p>
+      <div class="chart-wrap">
+        <canvas id="kwChart"></canvas>
+      </div>
+    </div>
+
+    <div class="rank-grid">
+      <div class="rank-card">
+        <h4>🔍 2026年11月 クリック獲得キーワード <span class="tag tag-red">最新</span></h4>
+        <div class="rank-item">
+          <div class="rn rn-1">1</div>
+          <div class="rk">高木工務店</div>
+          <div class="rv">6クリック</div>
+          <div class="rpos">指名検索</div>
+        </div>
+        <div class="rank-item">
+          <div class="rn rn-2">2</div>
+          <div class="rk">髙木工務店 <span style="font-size:.65rem;color:var(--gray-400);font-weight:400;">※旧字体</span></div>
+          <div class="rv">4クリック</div>
+          <div class="rpos">指名検索</div>
+        </div>
+        <div class="rank-item">
+          <div class="rn rn-3">3</div>
+          <div class="rk" style="font-weight:700;color:var(--green);">内装解体とは</div>
+          <div class="rv">1クリック</div>
+          <div class="rpos rpos-star">★ 一般KW</div>
+        </div>
+        <div class="rank-item">
+          <div class="rn rn-x">4</div>
+          <div class="rk" style="font-weight:700;color:var(--green);">家を解体して 新築 期間</div>
+          <div class="rv">1クリック</div>
+          <div class="rpos rpos-star">★ 一般KW</div>
+        </div>
+        <div class="rank-item">
+          <div class="rn rn-x">—</div>
+          <div class="rk" style="color:var(--gray-400);">上記4KW以外はクリック0（88KW）</div>
+          <div class="rv rv-na">合計12</div>
+          <div class="rpos">92KW表示</div>
+        </div>
+      </div>
+      <div class="rank-card">
+        <h4>📌 注目のクリック0件キーワード（表示あり）</h4>
+        <div class="rank-item">
+          <div class="rn rn-x">—</div>
+          <div class="rk" style="font-weight:700;color:var(--accent);">家 建て替え 流れ</div>
+          <div class="rv rv-na">0クリック</div>
+          <div class="rpos">表示あり</div>
+        </div>
+        <div class="rank-item">
+          <div class="rn rn-x">—</div>
+          <div class="rk" style="font-weight:700;color:var(--accent);">福岡 解体業者 見積書</div>
+          <div class="rv rv-na">0クリック</div>
+          <div class="rpos">表示あり</div>
+        </div>
+        <div class="rank-item">
+          <div class="rn rn-x">—</div>
+          <div class="rk" style="font-weight:700;color:var(--accent);">福岡 木造解体 期間</div>
+          <div class="rv rv-na">0クリック</div>
+          <div class="rpos">表示あり</div>
+        </div>
+        <div class="rank-item">
+          <div class="rn rn-x">—</div>
+          <div class="rk" style="font-weight:700;color:var(--accent);">木造解体 見積もり 坪単価 含まれないもの</div>
+          <div class="rv rv-na">0クリック</div>
+          <div class="rpos">表示あり</div>
+        </div>
+        <div class="rank-item">
+          <div class="rn rn-x">—</div>
+          <div class="rk">石綿除去</div>
+          <div class="rv rv-na">0クリック</div>
+          <div class="rpos">表示あり</div>
+        </div>
+        <div class="rank-item">
+          <div class="rn rn-x">—</div>
+          <div class="rk">木造 解体 / 木造解体</div>
+          <div class="rv rv-na">0クリック</div>
+          <div class="rpos">表示あり</div>
+        </div>
+        <div class="rank-item">
+          <div class="rn rn-x">—</div>
+          <div class="rk">木造住宅 解体 / 木造 住宅 解体</div>
+          <div class="rv rv-na">0クリック</div>
+          <div class="rpos">表示あり</div>
+        </div>
+        <div class="rank-item">
+          <div class="rn rn-x">—</div>
+          <div class="rk">株式会社高木工務店</div>
+          <div class="rv rv-na">0クリック</div>
+          <div class="rpos">指名の揺れ</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="alert alert-star">
+      <div class="alert-icon">★</div>
+      <div class="alert-body">
+        <h4>「期間」を知りたい検索が3種そろって出現 — 次の記事テーマが数字で見えました</h4>
+        <p>11月は「家を解体して 新築 期間」（クリック1件）、「福岡 木造解体 期間」（表示のみ）、「家 建て替え 流れ」（表示のみ）と、<strong>工事にかかる期間・段取りを知りたい検索が3種</strong>出ています。実際に9月7日公開の「建て替えを検討中の方へ」記事は11月に18PVでブログ内1位です。期間・日数・段取りを具体的に書いた記事は、すでに需要が確認できているテーマです。</p>
+      </div>
+    </div>
+
+    <div class="alert" style="background:var(--purple-light);border-left:4px solid var(--purple);">
+      <div class="alert-icon">📝</div>
+      <div class="alert-body">
+        <h4>「髙木工務店」と「高木工務店」— 旧字体での検索分散は継続。さらに「株式会社高木工務店」も出現</h4>
+        <p>11月も「高木工務店」（新字体）6クリック、「髙木工務店」（旧字体）4クリックで分散しています。加えて<strong>「株式会社高木工務店」での表示</strong>も確認されました（正しくは有限会社）。社名の表記ゆれ全体で受け止められるよう、メタ情報・会社概要ページの記載を引き続き整えておく必要があります。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. TOP PAGES -->
+<section style="padding-top:0;">
+  <div class="container">
+    <span class="section-label label-orange">Page Analysis</span>
+    <h2 class="section-title">ページ別アクセス状況（2026年11月）</h2>
+    <p class="section-desc">どのページが見られているかを確認します。全31ページ・合計290PV。</p>
+
+    <div class="chart-card">
+      <h3>📎 ページ別PVランキング（上位10件）</h3>
+      <p class="chart-note">トップページは113PVで全体の39%。ブログ記事「建て替えの流れ」が18PVで4位に入りました。</p>
+      <div style="margin-top:8px;">
+        <div class="mb-wrap"><div class="mb-row"><span>/ （トップページ）</span><span><strong>113 PV</strong></span></div><div class="mb"><div class="mb-fill" style="width:100%;background:var(--blue);"></div></div></div>
+        <div class="mb-wrap"><div class="mb-row"><span>/about/（会社概要）</span><span><strong>39 PV</strong></span></div><div class="mb"><div class="mb-fill" style="width:35%;background:var(--blue);"></div></div></div>
+        <div class="mb-wrap"><div class="mb-row"><span>/contact/（問い合わせ）</span><span><strong>27 PV</strong> <span class="tag tag-green">送信7件</span></span></div><div class="mb"><div class="mb-fill" style="width:24%;background:var(--green);"></div></div></div>
+        <div class="mb-wrap"><div class="mb-row"><span>建て替え〜解体から新築の流れ 記事</span><span><strong>18 PV</strong></span></div><div class="mb"><div class="mb-fill" style="width:16%;background:var(--teal);"></div></div></div>
+        <div class="mb-wrap"><div class="mb-row"><span>/recruit/（採用）</span><span><strong>11 PV</strong></span></div><div class="mb"><div class="mb-fill" style="width:10%;background:var(--purple);"></div></div></div>
+        <div class="mb-wrap"><div class="mb-row"><span>/blog/（ブログ一覧）</span><span><strong>10 PV</strong></span></div><div class="mb"><div class="mb-fill" style="width:9%;background:var(--teal);"></div></div></div>
+        <div class="mb-wrap"><div class="mb-row"><span>/service/（サービス）</span><span><strong>10 PV</strong></span></div><div class="mb"><div class="mb-fill" style="width:9%;background:var(--blue);"></div></div></div>
+        <div class="mb-wrap"><div class="mb-row"><span>/contact/contact-completed/（送信完了）</span><span><strong>7 PV</strong> <span class="tag tag-green">送信7件と一致</span></span></div><div class="mb"><div class="mb-fill" style="width:6%;background:var(--green);"></div></div></div>
+        <div class="mb-wrap"><div class="mb-row"><span>/works/（施工実績）</span><span><strong>6 PV</strong></span></div><div class="mb"><div class="mb-fill" style="width:5%;background:var(--accent);"></div></div></div>
+        <div class="mb-wrap"><div class="mb-row"><span>アスベスト除去工事の必要性と安全対策 記事</span><span><strong>5 PV</strong></span></div><div class="mb"><div class="mb-fill" style="width:4%;background:var(--purple);"></div></div></div>
+      </div>
+      <div style="margin-top:14px;padding:10px 14px;background:var(--blue-light);border-radius:8px;font-size:.79rem;color:#2a5ca0;">
+        <strong>📌 ポイント：</strong>トップページ比率は39%（113/290）。前月の33%より上がり、記事以外（指名検索でトップに直接来る方）の比率が高まっています。<br>
+        <strong>📌 送信率：</strong>/contact/ 27PV → 送信7件 = <strong>約25.9%</strong>。送信完了ページ7PVとイベント数7件が一致しており、計測は正常です。<br>
+        <strong>📌 記事の伸び：</strong>「建て替えの流れ」記事が15PV→18PVに伸びて全体4位。検索でも「家 建て替え 流れ」「家を解体して 新築 期間」が出ており、記事と検索語が噛み合っています。<br>
+        <strong>📌 採用：</strong>/recruit/ 11PV（前月18PV）。HP内エントリーは0件ですが、応募はEngage経由で届いており、事務経理の方の採用が内定しています（12月入社）。
+      </div>
+    </div>
+
+    <div class="alert alert-warn">
+      <div class="alert-icon">⚠️</div>
+      <div class="alert-body">
+        <h4>施工実績ページが12PV→6PVに半減 — お見積もり前に見られる大事なページです</h4>
+        <p>11月7日のお見積もりのご依頼では、送信直後に施工実績ページが見られていました。会社の仕事ぶりを確かめる場所として機能しているページですが、11月は/works/が6PVまで落ちています。<strong>掲載事例を増やすこと</strong>が、見られる回数と依頼の後押しの両方に効きます。施工中・施工後の写真をお送りいただければ、施工実績ページとブログ記事に掲載します。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. ARTICLE IMPACT -->
+<section style="padding-top:0;">
+  <div class="container">
+    <span class="section-label label-purple">Article Impact</span>
+    <h2 class="section-title">記事別インパクト分析</h2>
+    <p class="section-desc">投稿した23記事のうち、11月のアクセス・検索に貢献している記事を分析します。</p>
+
+    <div class="article-grid">
+
+      <div class="ac">
+        <div class="ac-date">📅 2026年9月7日 公開</div>
+        <div class="ac-title">建て替えを検討中の方へ〜解体から新築までの流れ〜</div>
+        <div class="ac-url">/blog/tatekae-kaitai-shinchiku-nagare-2026/</div>
+        <div class="ac-stats">
+          <div class="ac-stat"><div class="ac-val">18</div><div class="ac-stat-label">11月PV</div></div>
+          <div class="ac-stat"><div class="ac-val">1位</div><div class="ac-stat-label">ブログ内順位</div></div>
+        </div>
+        <div class="ac-insight" style="margin-top:10px;">10月15PV → 11月18PVと伸び続け、サイト全体でも4位。検索側でも「家を解体して 新築 期間」でクリック1件、「家 建て替え 流れ」で表示を獲得しており、記事と検索ニーズが一致しています。</div>
+      </div>
+
+      <div class="ac">
+        <div class="ac-date">📅 2026年6月28日 公開</div>
+        <div class="ac-title">内装解体とは？リフォーム前の原状回復について解説／北九州</div>
+        <div class="ac-url">/blog/naiso-kaitai/</div>
+        <div class="ac-stats">
+          <div class="ac-stat"><div class="ac-val">1</div><div class="ac-stat-label">11月クリック</div></div>
+          <div class="ac-stat"><div class="ac-val">0→1</div><div class="ac-stat-label">前月比</div></div>
+        </div>
+        <div class="ac-insight" style="margin-top:10px;">10月時点で「内装解体とは」は表示41回・平均5.7位でクリック0でした。11月はクリック1件を獲得。店舗・事務所の原状回復という法人ニーズの入口として機能し始めています。</div>
+      </div>
+
+      <div class="ac">
+        <div class="ac-date">📅 2026年5月4日 公開</div>
+        <div class="ac-title">アスベスト除去工事の必要性と安全対策</div>
+        <div class="ac-url">/blog/asbestos-removal-safety/</div>
+        <div class="ac-stats">
+          <div class="ac-stat"><div class="ac-val">5</div><div class="ac-stat-label">11月PV</div></div>
+          <div class="ac-stat"><div class="ac-val">0</div><div class="ac-stat-label">11月クリック</div></div>
+        </div>
+        <div class="ac-insight" style="margin-top:10px;">10月は「北九州市 アスベスト除去」で1クリックを獲得していましたが、11月は「石綿除去」で表示のみ・クリック0。PVは5件あり、サイト内から読まれている状態です。タイトル・説明文の見直し対象です。</div>
+      </div>
+
+      <div class="ac">
+        <div class="ac-date">📅 2026年11月7日 公開 <span class="tag tag-red">NEW</span></div>
+        <div class="ac-title">産廃運搬の重要性～環境に配慮した廃材処理～</div>
+        <div class="ac-url">/blog/sanpai-unpan/</div>
+        <div class="ac-stats">
+          <div class="ac-stat"><div class="ac-val">NEW</div><div class="ac-stat-label">今月公開</div></div>
+          <div class="ac-stat"><div class="ac-val">—</div><div class="ac-stat-label">効果計測中</div></div>
+        </div>
+        <div class="ac-insight" style="margin-top:10px;">廃材処理・マニフェストという、業者選びの判断材料になるテーマ。「福岡 解体業者 見積書」で表示が出ているため、見積書の中身を知りたい層への受け皿として、来月以降の検索流入を見ます。</div>
+      </div>
+
+      <div class="ac">
+        <div class="ac-date">📅 2026年11月16日 公開 <span class="tag tag-red">NEW</span></div>
+        <div class="ac-title">採用に関するよくある質問Q&amp;A～働き方・給与・待遇について～</div>
+        <div class="ac-url">/blog/saiyo-qa/</div>
+        <div class="ac-stats">
+          <div class="ac-stat"><div class="ac-val">NEW</div><div class="ac-stat-label">今月公開</div></div>
+          <div class="ac-stat"><div class="ac-val">11</div><div class="ac-stat-label">/recruit/ PV</div></div>
+        </div>
+        <div class="ac-insight" style="margin-top:10px;">現場スタッフの採用に向けた記事。応募の入口はEngageのため、この記事とEngageの求人票を相互に案内する形にすると、迷われた方の受け皿になります。</div>
+      </div>
+
+    </div>
+
+    <div class="chart-card" style="margin-top:20px;">
+      <h3>📈 記事投稿数とPV・検索クリックの相関（月次）</h3>
+      <p class="chart-note">記事は23本まで積み上がりました。11月はPV・クリックが一時的に減少しましたが、表示キーワードは92種に拡大しています。</p>
+      <div class="chart-wrap">
+        <canvas id="correlationChart"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. INSIGHTS -->
+<section style="padding-top:0;">
+  <div class="container">
+    <span class="section-label label-green">Key Insights</span>
+    <h2 class="section-title">分析から分かること・次のアクション</h2>
+
+    <div class="insight-panel">
+      <h3>📌 重要な発見と推奨アクション</h3>
+      <div class="insight-items">
+        <div class="ii">
+          <div class="badge b-star">★ 最重要</div>
+          <h4>フォーム送信7件 — 月次で最も多い件数。内容は精査中</h4>
+          <p>11月のフォーム送信は7件で、7月4件・8月2件・9月5件・10月4件を上回りました。/contact/ 27PVに対する送信率は約25.9%。営業目的の連絡が含まれやすいため、工事のご依頼につながる件数は、メールの内容を見て別に確認します。</p>
+        </div>
+        <div class="ii">
+          <div class="badge b-data">📊 数字の読み方</div>
+          <h4>PV290（-24.3%）の減少要因は指名検索の落ち込み</h4>
+          <p>PV減少の中身はトップページ126→113、会社概要59→39が中心。検索クリックの減少6件もほぼ全て指名検索（15件→10件）です。記事由来の一般検索クリックは3件→2件とほぼ横ばいで、コンテンツの力が落ちたわけではありません。</p>
+        </div>
+        <div class="ii">
+          <div class="badge b-ok">✅ 良い兆し</div>
+          <h4>表示キーワード92種（+29種）— 入口の幅は拡大中</h4>
+          <p>「家を解体して 新築 期間」「福岡 木造解体 期間」「福岡 解体業者 見積書」など、具体的な検討段階の検索語が新規に出現。Googleが解体工事の専門サイトとして評価する範囲が広がっています。</p>
+        </div>
+        <div class="ii">
+          <div class="badge b-ok">✅ 狙いが当たった</div>
+          <h4>「内装解体とは」でクリック獲得 — 前月の指摘が結果に</h4>
+          <p>10月レポートで「表示41回・平均5.7位なのにクリック0」と挙げたキーワードから、11月はクリック1件。11月7日のお見積もりのご依頼も店舗の原状回復案件で、法人ニーズが確認できています。店舗・事務所の原状回復の事例追加が次の一手です。</p>
+        </div>
+        <div class="ii">
+          <div class="badge b-warn">⚠ 課題</div>
+          <h4>92KW中、クリックがあるのは4KWのみ</h4>
+          <p>88キーワードは表示されてもクリックされていません。特に「福岡 解体業者 見積書」「福岡 木造解体 期間」「家 建て替え 流れ」は検討段階の方の検索です。該当ページのタイトル・説明文を検索語に合わせて書き換え、クリックに変えることが最優先です。</p>
+        </div>
+        <div class="ii">
+          <div class="badge b-warn">⚠ 課題</div>
+          <h4>採用：事務経理は内定。HP内エントリーは0件のまま</h4>
+          <p>/recruit/ 11PV・HP内エントリー0件。応募はEngage経由で届き、事務経理の方の採用が内定しました（12月入社）。次は正社員（現場スタッフ）の採用です。採用ページからEngageの求人票へご案内する導線を整え、HPで迷われた方の受け皿にします。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    高木工務店 GA4 × サーチコンソール 分析レポート — 2026年11月30日 作成（最新データ反映済み）— 株式会社斗
+  </div>
+</footer>
+
+<script>
+const labels11 = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月'];
+const pvData   = [250, 180, 130, 160, 200, 240, 280, 310, 340, 383, 290];
+const gscData  = [2, 12, 6, 8, 10, 12, 14, 15, 16, 18, 12];
+const artData  = [4, 6, 8, 9, 11, 13, 15, 17, 19, 21, 23];
+const kwData   = [null, null, null, null, null, null, null, null, null, 63, 92];
+
+const baseOpts = {
+  responsive:true, maintainAspectRatio:false,
+  plugins:{
+    legend:{labels:{font:{family:'Hiragino Sans,sans-serif',size:11},color:'#5c6478'}},
+    tooltip:{backgroundColor:'#1a2744',titleFont:{size:12},bodyFont:{size:11}}
+  },
+  scales:{
+    x:{grid:{color:'#eef0f4'},ticks:{color:'#9aa2b1',font:{size:10}}},
+    y:{grid:{color:'#eef0f4'},ticks:{color:'#9aa2b1',font:{size:10}}}
+  }
+};
+
+new Chart(document.getElementById('pvChart'),{
+  type:'bar',
+  data:{
+    labels:labels11,
+    datasets:[{
+      label:'\u30DA\u30FC\u30B8\u30D3\u30E5\u30FC\u6570',
+      data:pvData,
+      backgroundColor:[
+        'rgba(217,68,82,.45)','rgba(59,125,216,.65)','rgba(59,125,216,.45)','rgba(59,125,216,.55)',
+        'rgba(59,125,216,.6)','rgba(59,125,216,.65)','rgba(59,125,216,.7)','rgba(59,125,216,.75)',
+        'rgba(59,125,216,.8)','rgba(59,125,216,.85)','rgba(232,150,62,.8)'
+      ],
+      borderColor:[
+        '#d94452','#3b7dd8','#3b7dd8','#3b7dd8',
+        '#3b7dd8','#3b7dd8','#3b7dd8','#3b7dd8',
+        '#3b7dd8','#3b7dd8','#e8963e'
+      ],
+      borderWidth:2, borderRadius:6
+    }]
+  },
+  options:{
+    ...baseOpts,
+    plugins:{
+      ...baseOpts.plugins,
+      tooltip:{
+        ...baseOpts.plugins.tooltip,
+        callbacks:{
+          afterLabel:function(ctx){
+            var n=['\u203B\u7570\u5E38\u5024\u542B\u3080','','','','','','','','','','\u30D5\u30A9\u30FC\u30E0\u9001\u4FE17\u4EF6'];
+            return n[ctx.dataIndex]?n[ctx.dataIndex]:'';
+          }
+        }
+      }
+    }
+  }
+});
+
+new Chart(document.getElementById('gscChart'),{
+  type:'line',
+  data:{
+    labels:labels11,
+    datasets:[{
+      label:'\u691C\u7D22\u30AF\u30EA\u30C3\u30AF\u6570',
+      data:gscData,
+      borderColor:'#2ea66a', backgroundColor:'rgba(46,166,106,.1)',
+      borderWidth:2.5, pointBackgroundColor:'#2ea66a', pointRadius:5,
+      tension:0.35, fill:true
+    }]
+  },
+  options:baseOpts
+});
+
+new Chart(document.getElementById('kwChart'),{
+  type:'bar',
+  data:{
+    labels:labels11,
+    datasets:[{
+      label:'\u8868\u793A\u30AD\u30FC\u30EF\u30FC\u30C9\u6570',
+      data:kwData,
+      backgroundColor:'rgba(124,92,191,.6)',
+      borderColor:'#7c5cbf',
+      borderWidth:2, borderRadius:6
+    }]
+  },
+  options:baseOpts
+});
+
+new Chart(document.getElementById('correlationChart'),{
+  type:'line',
+  data:{
+    labels:labels11,
+    datasets:[
+      {label:'PV\u6570',data:pvData,borderColor:'#3b7dd8',backgroundColor:'rgba(59,125,216,.07)',borderWidth:2,pointRadius:4,tension:0.3,fill:true,yAxisID:'y'},
+      {label:'\u691C\u7D22\u30AF\u30EA\u30C3\u30AF',data:gscData,borderColor:'#2ea66a',backgroundColor:'rgba(46,166,106,.07)',borderWidth:2,pointRadius:4,tension:0.3,fill:true,yAxisID:'y1'},
+      {label:'\u8A18\u4E8B\u6295\u7A3F\u6570\uFF08\u7D2F\u8A08\uFF09',data:artData,borderColor:'#e8963e',borderWidth:2,pointBackgroundColor:'#e8963e',pointRadius:6,borderDash:[5,3],tension:0.1,fill:false,yAxisID:'y1'}
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{
+      legend:{labels:{font:{family:'Hiragino Sans,sans-serif',size:11},color:'#5c6478'}},
+      tooltip:{backgroundColor:'#1a2744'}
+    },
+    scales:{
+      x:{grid:{color:'#eef0f4'},ticks:{color:'#9aa2b1',font:{size:10}}},
+      y:{type:'linear',position:'left',grid:{color:'#eef0f4'},ticks:{color:'#3b7dd8',font:{size:10}},title:{display:true,text:'PV\u6570',color:'#3b7dd8',font:{size:10}}},
+      y1:{type:'linear',position:'right',grid:{drawOnChartArea:false},ticks:{color:'#2ea66a',font:{size:10}},title:{display:true,text:'\u30AF\u30EA\u30C3\u30AF / \u8A18\u4E8B\u6570',color:'#2ea66a',font:{size:10}}}
+    }
+  }
+});
+</script>
+</body>
+</html>
